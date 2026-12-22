@@ -16,3 +16,15 @@ void boris(Particle& p, const Vec3& E, const Vec3& B, double dt) {
     // Half electric acceleration
     p.v = vr + E*h;
 }
+
+// Drift-kick-drift particle advance
+void push(Particle& p, const Grid& g, const Fields& F, double dt) {
+    p.x = g.wrap(p.x + 0.5*dt*p.v.x);
+
+    Vec3 E = F.electric(g, p.x);
+    Vec3 B = F.magnetic(g, p.x);
+
+    boris(p, E, B, dt);
+
+    p.x = g.wrap(p.x + 0.5*dt*p.v.x);
+}
