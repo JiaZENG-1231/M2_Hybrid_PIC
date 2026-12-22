@@ -15,8 +15,9 @@ inline void step(std::vector<Particle>& particles,
     // Predict particles at the midpoint
     auto half = particles;
 
-    for (auto& p : half) {
-        push(p, g, F0, 0.5*dt);
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(half.size()); i++) {
+        push(half[i], g, F0, 0.5*dt);
     }
 
     Moments Mh = deposit(half, g);
@@ -35,8 +36,9 @@ inline void step(std::vector<Particle>& particles,
     ohm(g, Fh, Mh, Te);
 
     // Advance original particles over the full step
-    for (auto& p : particles) {
-        push(p, g, Fh, dt);
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < static_cast<int>(particles.size()); i++) {
+        push(particles[i], g, Fh, dt);
     }
 
     // Electric field at the final time
