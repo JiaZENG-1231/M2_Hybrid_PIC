@@ -1,30 +1,71 @@
 #include <iostream>
 #include <fstream>
-#include "particle.hpp"
+#include <iomanip>
+#include "simulation.hpp"
 
 int main() {
-    Particle p{0.0, {1.0, 0.0, 0.0}, 1.0, 1.0};
+    Grid g(64, 32.0);
+    Fields F(g.N);
 
-    Vec3 E{0.0, 0.0, 0.0};
-    Vec3 B{0.0, 0.0, 1.0};
+    double Ti = 0.1;
+    double Te = 0.1;
+    double dt = 0.01;
+    int nsteps = 500;
 
-    double dt = 0.05;
-    int nsteps = 400;
+    auto particles = loadParticles(
+        32000, g.L, Ti, {0.0, 0.0, 0.0}
+    );
 
-    std::ofstream out("boris.csv");
-    out << "t,vx,vy,vz,energy\n";
-
-    for (int n = 0; n <= nsteps; n++) {
-        double energy = 0.5*p.m*p.v.norm2();
-
-        out << n*dt << "," << p.v.x << ","
-            << p.v.y << "," << p.v.z << ","
-            << energy << "\n";
-
-        if (n < nsteps)
-            boris(p, E, B, dt);
+    // Uniform background magnetic field
+    for (int i = 0; i < g.N; i++) {
+        F.Bx[i] = 1.0;
     }
 
-    std::cout << "Results saved to boris.csv\n";
-    return 0;
+    ohm(g, F, deposit(particles, g), Te);
+
+    std::ofstream out("simulation.csv");
+    out << std::setprecision(12);
+    out << "t,density,kinetic,magnetic\n";
+
+    for (int n = 0; n <= nsteps; n++) {
+
+        // Particle kinetic energy
+        double kinetic = 0.0;
+
+        for (const auto& p : particles) {
+            kinetic += 0.5*p.v.norm2();
+        }
+
+        kinetic *= g.L/particles.size();
+
+        // Magnetic energy
+        double magnetic = 0.0;
+
+        for (int i = 0; i < g.N; i++) {
+            magnetic += 0.5*g.dx*(
+                F.Bx[i]*F.Bx[i] +
+                F.By[i]*F.By[i] +
+                F.Bz[i]*F.Bz[i]);
+        }
+
+        Moments M = deposit(particles, g);
+
+        double density = 0.0;
+        for (double ni : M.n) density += ni;
+        density /= g.N;
+
+        out << n*dt << "," << density << ","
+            << kinetic << "," << magnetic << "\n";
+
+        if (n % 100 == 0) {
+            std::cout << "Step " << n
+                      << "/" << nsteps << "\n";
+        }
+
+        if (n < nsteps) {
+            step(particles, g, F, Te, dt);
+        }
+    }
+
+    std::cout << "Simulation finished\n";
 }

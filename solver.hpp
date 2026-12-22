@@ -73,3 +73,36 @@ inline std::vector<Vec3> faraday(const Grid& g,
 
     return dB;
 }
+
+// Magnetic field advance with two ICN corrections
+inline void advanceB(const Grid& g, Fields& F,
+                     const Moments& M, double Te, double dt) {
+
+    // Initial fields and time derivative
+    Fields F0 = F;
+    ohm(g, F, M, Te);
+    auto dB0 = faraday(g, F);
+
+    // Euler predictor
+    for (int i = 0; i < g.N; i++) {
+        F.By[i] = F0.By[i] + dt*dB0[i].y;
+        F.Bz[i] = F0.Bz[i] + dt*dB0[i].z;
+    }
+
+    // ICN correctors
+    for (int k = 0; k < 2; k++) {
+        ohm(g, F, M, Te);
+        auto dB = faraday(g, F);
+
+        for (int i = 0; i < g.N; i++) {
+            F.By[i] = F0.By[i]
+                      + 0.5*dt*(dB0[i].y+dB[i].y);
+
+            F.Bz[i] = F0.Bz[i]
+                      + 0.5*dt*(dB0[i].z+dB[i].z);
+        }
+    }
+
+    // Electric field at the updated time
+    ohm(g, F, M, Te);
+}
