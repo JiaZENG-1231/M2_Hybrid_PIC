@@ -1,5 +1,7 @@
 #include "particle.hpp"
 
+#include <random>
+
 void boris(Particle& p, const Vec3& E, const Vec3& B, double dt) {
     double h = p.q * dt / (2.0 * p.m);
 
@@ -28,8 +30,6 @@ void push(Particle& p, const Grid& g, const Fields& F, double dt) {
 
     p.x = g.wrap(p.x + 0.5*dt*p.v.x);
 }
-
-#include <random>
 
 // Uniform positions and Maxwellian velocities
 std::vector<Particle> loadParticles(
